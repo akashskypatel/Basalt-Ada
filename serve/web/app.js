@@ -459,9 +459,25 @@ function sessionList(t) {
       + kv(esc(BTI18N.t('requests.countingSince')), esc(since)) : kv(esc(BTI18N.t('requests.requestsServed')), "-")) + `</dl>`;
 }
 // Stats: the tokens of the recent requests, the last request with the best since the server started, and the totals
+function draftAcceptance(slots) {
+  const counts = slots.reduce((sum, slot) => {
+    const offered = slot.drafts_offered;
+    const accepted = slot.drafts_accepted;
+    if (!Number.isFinite(offered) || !Number.isFinite(accepted)
+        || offered <= 0 || accepted < 0 || accepted > offered) return sum;
+    sum.offered += offered;
+    sum.accepted += accepted;
+    return sum;
+  }, { offered: 0, accepted: 0 });
+  return `<h3>Speculative decoding</h3><dl class="kv">`
+    + kv("Acceptance rate", counts.offered
+      ? `${(100 * counts.accepted / counts.offered).toFixed(1)}%` : "-")
+    + kv("Draft tokens accepted", fmt(counts.accepted))
+    + kv("Draft tokens offered", fmt(counts.offered)) + `</dl>`;
+}
 function drawStats(live, reqs) {
   html($("#p-stats"), `<div class="stats-tab"><div class="rq-side chart">${ctxHistory(reqs)}</div><div class="rq-side fixed">${lastList(reqs, M.best || {})}${cacheList(M.conversation, live)}</div>`
-    + `<div class="rq-side fixed">${sessionList(M.totals)}</div></div>`);
+    + `<div class="rq-side fixed">${sessionList(M.totals)}${draftAcceptance(M.slots || [])}</div></div>`);
 }
 
 /* ---- Hardware: 1-2 cards get the rich columns, 3-4 the compact ones, 5+ a table; the System column at the right ---- */
